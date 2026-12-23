@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: morocco_hospitality_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: morocco_hospitality
+      POSTGRES_USER: erp_user
+      POSTGRES_PASSWORD: erp_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erp_user -d morocco_hospitality"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: morocco_hospitality_mailpit
+    restart: unless-stopped
+    ports:
+      - "8025:8025" # UI Web
+      - "1025:1025" # SMTP
+    volumes:
+      - mailpit_data:/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: morocco_hospitality_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio_admin
+      MINIO_ROOT_PASSWORD: minio_password
+    ports:
+      - "9000:9000" # S3 API
+      - "9001:9001" # Web Console
+    volumes:
+      - minio_data:/data
+
+volumes:
+  postgres_data:
+  mailpit_data:
+  minio_data:
